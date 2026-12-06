@@ -6,43 +6,29 @@
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/pointing.h>
 
+/* LisM (mo-sana-i/zmk-config-LisM-dya) のキーマップを CLine38 に移植したもの。
+   上3行 (30キー) は LisM と同一配置。親指行 (8キー) はユーザーの指定レシピで対応付け。
+   LisM のエンコーダー用 sensor-bindings は CLine38 にエンコーダーが無いため省略。 */
+
 &mt {
+    tapping-term-ms = <300>;
     flavor = "balanced";
-    quick-tap-ms = <0>;
+};
+
+&lt {
+    quick-tap-ms = <300>;
 };
 
 / {
-    combos {
-        compatible = "zmk,combos";
-
-        tab {
-            bindings = <&kp TAB>;
-            key-positions = <12 13>;
-        };
-
-        shift_tab {
-            bindings = <&kp LS(TAB)>;
-            key-positions = <11 12>;
-        };
-    };
-
     macros {
-        to_layer_0: to_layer_0 {
-            compatible = "zmk,behavior-macro-one-param";
-            #binding-cells = <1>;
-            bindings = <&to 0 &macro_param_1to1 &kp MACRO_PLACEHOLDER>;
-            label = "TO_LAYER_0";
-        };
-    };
-
-    behaviors {
-        lt_to_layer_0: lt_to_layer_0 {
-            compatible = "zmk,behavior-hold-tap";
-            label = "LAYER_TAP_TO_0";
-            bindings = <&mo>, <&to_layer_0>;
-
-            #binding-cells = <2>;
-            tapping-term-ms = <200>;
+        emoji: emoji_macro {
+            compatible = "zmk,behavior-macro";
+            label = "EMOJI";
+            #binding-cells = <0>;
+            bindings =
+                <&macro_press &kp CAPSLOCK>,
+                <&macro_tap &kp E>,
+                <&macro_release &kp CAPSLOCK>;
         };
     };
 
@@ -50,71 +36,64 @@
         compatible = "zmk,keymap";
 
         default_layer {
+            display-name = "Default Layer";
             bindings = <
-&kp Q           &kp W     &kp E     &kp R                &kp T                                             &kp Y      &kp U         &kp I       &kp O          &kp P    
-&mt LCTRL A     &kp S     &kp D     &kp F                &kp G                                             &kp H      &kp J         &kp K       &kp L          &mt RSFT MINUS
-&mt LSFT Z      &kp X     &kp C     &kp V                &kp B                                             &kp N      &kp M         &kp COMMA   &kp DOT        &mo 3
-                &kp LGUI  &kp LALT  &lt 2 INT_MUHENKAN   &lt 1 SPACE   &mt LSFT INT_HENKAN        &kp RET  &kp BSPC                             &kp DEL
+                &mt Q GRAVE  &kp W  &kp E  &kp R  &kp T  &kp Y  &kp U  &kp I  &kp O  &kp P
+                &kp A  &kp S  &kp D  &kp F  &kp G  &kp H  &kp J  &kp K  &mt RIGHT_BRACKET L  &mt APOSTROPHE ENTER
+                &mt LSHIFT Z  &kp X  &kp C  &kp V  &kp B  &kp N  &kp M  &kp COMMA  &kp DOT  &mt SLASH SEMICOLON
+                &kp LCTRL  &lt 4 LSHIFT  &lt 1 SPACE  &lt 2 LANG1  &kp BACKSPACE  &lt 1 SPACE  &mt RSHIFT LC(LA(S))  &mt RSHIFT LC(LA(S))
             >;
         };
-
-        
         layer_1 {
+            display-name = "Mouse Layer";
             bindings = <
-&kp CARET      &kp NUMBER_7   &kp NUMBER_8   &kp NUMBER_9   &kp AT_SIGN                              &kp LEFT_PARENTHESIS    &kp RIGHT_PARENTHESIS  &kp DOUBLE_QUOTES      &kp SEMI    &kp EXCLAMATION
-&kp PLUS       &kp NUMBER_4   &kp NUMBER_5   &kp NUMBER_6   &kp HASH                                 &kp LEFT_BRACKET        &kp RIGHT_BRACKET      &kp SINGLE_QUOTE       &kp COLON   &kp QMARK
-&kp ASTERISK   &kp NUMBER_1   &kp NUMBER_2   &kp NUMBER_3   &kp UNDERSCORE                           &kp SLASH               &kp BACKSLASH          &kp AMPERSAND          &kp PIPE    &kp PERCENT
-               &kp NUMBER_0   &kp DOT        &kp COMMA      &trans          &trans          &kp RET  &kp BSPC                                                              &kp DOLLAR
+                &kp LS(NUMBER_1)  &kp LS(NUMBER_2)  &kp LS(F3)  &kp LS(NUMBER_4)  &kp LS(NUMBER_5)  &kp INT3  &kp RG(LEFT)  &kp UP  &kp RS(MINUS)  &kp MINUS
+                &kp LS(NUMBER_6)  &kp LS(NUMBER_7)  &kp LS(NUMBER_8)  &kp LS(NUMBER_9)  &kp NUMBER_0  &kp LG(UP)  &mkp MB1  &mkp MB2  &kp RIGHT_BRACKET  &mt ENTER BACKSLASH
+                &trans  &trans  &trans  &trans  &trans  &kp LG(DOWN)  &kp LEFT  &kp DOWN  &kp RIGHT  &kp LEFT_BRACKET
+                &trans  &trans  &kp LC(LA(DELETE))  &kp LANG2  &kp INT2  &kp LC(LA(DELETE))  &trans  &trans
             >;
         };
-
-
-        MOUSE {
+        layer_2 {
+            display-name = "Number Layer";
             bindings = <
-&trans   &kp F7   &kp F8   &kp F9   &kp F10                         &kp LC(Y)   &kp LC(C)        &kp LC(V)        &kp LC(X)         &kp LC(P)
-&trans   &kp F4   &kp F5   &kp F6   &kp F11                         &kp LC(Z)   &mkp MB1         &kp UP_ARROW     &mkp MB2          &kp LC(F)
-&trans   &kp F1   &kp F2   &kp F3   &kp F12                         &kp LC(A)   &kp LEFT_ARROW   &kp DOWN_ARROW   &kp RIGHT_ARROW   &kp HOME
-         &trans   &trans   &trans   &trans    &trans      &kp RET   &kp BSPC                                      &kp ESC
+                &trans  &kp NUMBER_7  &kp NUMBER_8  &kp NUMBER_9  &kp EQUAL  &kp NUMBER_7  &kp NUMBER_8  &kp NUMBER_9  &kp KP_EQUAL  &kp KP_MINUS
+                &kp ASTERISK  &mt LALT NUMBER_4  &mt LSHIFT NUMBER_5  &mt LGUI NUMBER_6  &mt LCTRL MINUS  &kp NUMBER_4  &kp NUMBER_5  &kp NUMBER_6  &kp KP_PLUS  &kp ENTER
+                &kp SLASH  &kp NUMBER_1  &kp NUMBER_2  &kp NUMBER_3  &kp PLUS  &kp NUMBER_1  &kp NUMBER_2  &kp NUMBER_3  &kp KP_ASTERISK  &kp RALT
+                &trans  &kp F12  &kp LANG2  &trans  &kp KP_DOT  &kp NUMBER_0  &kp RC(TAB)  &kp RC(TAB)
             >;
         };
-
-
-        SCROLL {
+        layer_3 {
+            display-name = "Mark Layer";
             bindings = <
-&bt BT_CLR       &trans         &trans         &trans         &trans                                &trans   &trans   &trans   &trans   &trans
-&bt BT_CLR_ALL   &bt BT_SEL 4   &trans         &trans         &trans                                &trans   &trans   &trans   &trans   &trans
-&trans           &bt BT_SEL 1   &bt BT_SEL 2   &bt BT_SEL 3   &trans                                &trans   &trans   &trans   &trans   &trans
-                 &bt BT_SEL 0   &trans         &trans         &trans   &trans      &studio_unlock   &trans                     &trans 
+                &kp LS(LG(N4))  &kp F4  &kp LEFT_PARENTHESIS  &kp RIGHT_PARENTHESIS  &none  &kp TILDE  &kp EXCLAMATION  &kp AT_SIGN  &kp HASH  &kp DOLLAR
+                &emoji  &kp F5  &kp LEFT_BRACKET  &kp RIGHT_BRACKET  &none  &kp GRAVE  &kp UNDER  &kp SINGLE_QUOTE  &kp DOUBLE_QUOTES  &kp BACKSLASH
+                &kp KP_NUMLOCK  &kp F11  &kp LEFT_BRACE  &kp RIGHT_BRACE  &none  &kp PIPE  &kp PERCENT  &kp CARET  &kp AMPERSAND  &kp ASTERISK
+                &trans  &kp F12  &kp SPACE  &trans  &trans  &kp ENTER  &none  &none
             >;
         };
-
-
         layer_4 {
+            display-name = "Device Layer";
             bindings = <
-&trans   &trans         &trans         &trans         &trans                        &trans   &trans   &trans   &trans   &trans
-&trans   &bt BT_SEL 4   &trans         &trans         &trans                        &trans   &trans   &trans   &trans   &trans
-&trans   &bt BT_SEL 1   &bt BT_SEL 2   &bt BT_SEL 3   &trans                        &trans   &trans   &trans   &trans   &trans
-         &bt BT_SEL 0   &trans         &trans         &trans   &trans      &trans   &trans                     &trans
+                &none  &none  &none  &none  &none  &bt BT_SEL 0  &bt BT_SEL 1  &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4
+                &none  &none  &none  &none  &none  &none  &none  &none  &none  &bt BT_CLR
+                &sys_reset  &none  &none  &none  &none  &none  &none  &none  &none  &sys_reset
+                &bootloader  &bootloader  &none  &none  &studio_unlock  &none  &studio_unlock  &studio_unlock
             >;
         };
-
-
         layer_5 {
             bindings = <
-&trans   &trans   &trans   &trans   &trans                        &trans   &trans   &trans   &trans   &trans
-&trans   &trans   &trans   &trans   &trans                        &trans   &trans   &trans   &trans   &trans
-&trans   &trans   &trans   &trans   &trans                        &trans   &trans   &trans   &trans   &trans
-         &trans   &trans   &trans   &trans   &trans      &trans   &trans                     &trans      
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
             >;
         };
-
-
         layer_6 {
             bindings = <
-&trans   &trans   &trans   &trans   &trans                        &trans   &trans   &trans   &trans   &trans
-&trans   &trans   &trans   &trans   &trans                        &trans   &trans   &trans   &trans   &trans
-&trans   &trans   &trans   &trans   &trans                        &trans   &trans   &trans   &trans   &trans
-         &trans   &trans   &trans   &trans   &trans      &trans   &trans                     &trans
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
             >;
         };
     };
