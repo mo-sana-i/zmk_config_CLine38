@@ -1,7 +1,7 @@
 layout: {zmk_keyboard: CLine38}
 layers:
-  default:
-  - Q
+  Default Layer:
+  - {t: '`', h: Q}
   - W
   - E
   - R
@@ -11,7 +11,7 @@ layers:
   - I
   - O
   - P
-  - {t: A, h: LCTRL}
+  - A
   - S
   - D
   - F
@@ -19,9 +19,9 @@ layers:
   - H
   - J
   - K
-  - L
-  - {t: '-', h: RSFT}
-  - {t: Z, h: LSFT}
+  - {t: L, h: ']'}
+  - {t: ENTER, h: ''''}
+  - {t: Z, h: LSHIFT}
   - X
   - C
   - V
@@ -30,171 +30,171 @@ layers:
   - M
   - ','
   - .
-  - SCROLL
+  - {t: ;, h: /}
+  - LCTRL
   - LGUI
-  - LALT
-  - {t: INT MUHENKAN, h: MOUSE}
-  - {t: SPACE, h: '1'}
-  - {t: INT HENKAN, h: LSFT}
-  - RET
-  - BSPC
-  - DEL
-  '1':
-  - ^
+  - {t: LSHIFT, h: Device Layer}
+  - {t: SPACE, h: Mouse Layer}
+  - {t: LANG1, h: Number Layer}
+  - BACKSPACE
+  - {t: SPACE, h: Mouse Layer}
+  - {t: Ctl+Alt+S, h: RSHIFT}
+  Mouse Layer:
+  - Sft+1
+  - Sft+2
+  - Sft+F3
+  - Sft+4
+  - Sft+5
+  - INT3
+  - Gui+LEFT
+  - UP
+  - Sft+-
+  - '-'
+  - Sft+6
+  - Sft+7
+  - Sft+8
+  - Sft+9
+  - '0'
+  - Gui+UP
+  - '&mkp MB1'
+  - '&mkp MB2'
+  - ']'
+  - {t: \, h: ENTER}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - Gui+DOWN
+  - LEFT
+  - DOWN
+  - RIGHT
+  - '['
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: ▽, type: trans}
+  - {t: Ctl+Alt+DELETE, type: held}
+  - LANG2
+  - INT2
+  - Ctl+Alt+DELETE
+  - {t: ▽, type: trans}
+  Number Layer:
+  - {t: ▽, type: trans}
   - '7'
   - '8'
   - '9'
-  - '@'
-  - (
-  - )
-  - '"'
-  - ;
-  - '!'
-  - +
+  - '='
+  - '7'
+  - '8'
+  - '9'
+  - KP EQUAL
+  - KP MINUS
+  - '*'
+  - {t: '4', h: LALT}
+  - {t: '5', h: LSHIFT}
+  - {t: '6', h: LGUI}
+  - {t: '-', h: LCTRL}
   - '4'
   - '5'
   - '6'
-  - '#'
-  - '['
-  - ']'
-  - ''''
-  - ':'
-  - '?'
-  - '*'
+  - KP PLUS
+  - ENTER
+  - /
   - '1'
   - '2'
   - '3'
+  - +
+  - '1'
+  - '2'
+  - '3'
+  - KP ASTERISK
+  - RALT
+  - {t: ▽, type: trans}
+  - .
+  - F12
+  - LANG2
+  - {type: held}
+  - KP DOT
+  - '0'
+  - Ctl+TAB
+  Mark Layer:
+  - Sft+Gui+4
+  - F4
+  - (
+  - )
+  - ''
+  - '~'
+  - '!'
+  - '@'
+  - '#'
+  - $
+  - '&emoji'
+  - F5
+  - '['
+  - ']'
+  - ''
+  - '`'
   - _
-  - /
+  - ''''
+  - '"'
   - \
-  - '&'
+  - KP NUMLOCK
+  - F11
+  - '{'
+  - '}'
+  - ''
   - '|'
   - '%'
-  - '0'
-  - .
-  - ','
-  - {type: held}
+  - ^
+  - '&'
+  - '*'
   - {t: ▽, type: trans}
-  - RET
-  - BSPC
-  - $
-  MOUSE:
   - {t: ▽, type: trans}
-  - F7
-  - F8
-  - F9
-  - F10
-  - Ctl+Y
-  - Ctl+C
-  - Ctl+V
-  - Ctl+X
-  - Ctl+P
-  - {t: ▽, type: trans}
-  - F4
-  - F5
-  - F6
-  - F11
-  - Ctl+Z
-  - '&mkp MB1'
-  - UP ARROW
-  - '&mkp MB2'
-  - Ctl+F
-  - {t: ▽, type: trans}
-  - F1
-  - F2
-  - F3
   - F12
-  - Ctl+A
-  - LEFT ARROW
-  - DOWN ARROW
-  - RIGHT ARROW
-  - HOME
+  - SPACE
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
-  - {type: held}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - RET
-  - BSPC
-  - ESC
-  SCROLL:
+  - ENTER
+  - ''
+  Device Layer:
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - {t: BT, h: '0'}
+  - {t: BT, h: '1'}
+  - {t: BT, h: '2'}
+  - {t: BT, h: '3'}
+  - {t: BT, h: '4'}
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
   - BT CLR
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
+  - '&sys_reset'
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - '&sys_reset'
+  - '&bootloader'
   - BT CLR ALL
-  - {t: BT, h: '4'}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: BT, h: '1'}
-  - {t: BT, h: '2'}
-  - {t: BT, h: '3'}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {type: held}
-  - {t: BT, h: '0'}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
+  - {t: '&bootloader', type: held}
+  - ''
+  - ''
   - '&studio_unlock'
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  '4':
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: BT, h: '4'}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: BT, h: '1'}
-  - {t: BT, h: '2'}
-  - {t: BT, h: '3'}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: BT, h: '0'}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
+  - ''
+  - '&studio_unlock'
   '5':
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
@@ -273,8 +273,3 @@ layers:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
-combos:
-- p: [12, 13]
-  k: TAB
-- p: [11, 12]
-  k: Sft+TAB
