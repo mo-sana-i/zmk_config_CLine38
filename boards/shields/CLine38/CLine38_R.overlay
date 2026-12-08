@@ -85,7 +85,18 @@
             <&zip_scroll_scaler 1 8>;                           //スクロール量を1/8倍
     };
 
-
+    // Number レイヤー (2) 専用: ボールの転がしを音量/輝度キーに変換する。
+    // 既存 scroller と同じ変換・マッパー・スケーラーを通し、最後に
+    // wheel_keys プロセッサがホイールイベントをキータップへ変換する。
+    wheel_keys_scroller {
+        layers = <2>;
+        input-processors =
+            <&zip_xy_transform INPUT_TRANSFORM_Y_INVERT>,
+            <&zip_xy_to_scroll_mapper>,
+            <&zip_scroll_transform INPUT_TRANSFORM_X_INVERT>,
+            <&zip_scroll_scaler 1 8>,
+            <&wheel_keys>;
+    };
 };
 
 / {
