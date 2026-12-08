@@ -15,16 +15,20 @@ properties:
   wheel-up-binding:
     type: phandle-array
     required: true
+    specifier-space: binding
     description: Binding tapped for positive REL_WHEEL values (scroll up)
   wheel-down-binding:
     type: phandle-array
     required: true
+    specifier-space: binding
     description: Binding tapped for negative REL_WHEEL values (scroll down)
   hwheel-up-binding:
     type: phandle-array
     required: true
+    specifier-space: binding
     description: Binding tapped for positive REL_HWHEEL values
   hwheel-down-binding:
     type: phandle-array
     required: true
+    specifier-space: binding
     description: Binding tapped for negative REL_HWHEEL values
