@@ -1,0 +1,30 @@
+# Copyright (c) 2026 The ZMK Contributors
+# SPDX-License-Identifier: MIT
+
+description: |
+  Input processor that converts wheel events into behavior taps.
+  Each unit of a REL_WHEEL / REL_HWHEEL event value invokes one tap
+  (press + release) of the binding selected by the event code and the
+  sign of the value, and the wheel event itself is consumed.
+
+compatible: "zmk,input-processor-wheel-keys"
+
+include: ip_zero_param.yaml
+
+properties:
+  wheel-up-binding:
+    type: phandle-array
+    required: true
+    description: Binding tapped for positive REL_WHEEL values (scroll up)
+  wheel-down-binding:
+    type: phandle-array
+    required: true
+    description: Binding tapped for negative REL_WHEEL values (scroll down)
+  hwheel-up-binding:
+    type: phandle-array
+    required: true
+    description: Binding tapped for positive REL_HWHEEL values
+  hwheel-down-binding:
+    type: phandle-array
+    required: true
+    description: Binding tapped for negative REL_HWHEEL values
