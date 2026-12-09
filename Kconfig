@@ -1,9 +1,10 @@
 config ZMK_INPUT_PROCESSOR_WHEEL_KEYS
-	bool "Wheel-to-key-tap input processor"
+	bool "Roll-to-key-tap input processor"
 	default y
 	depends on DT_HAS_ZMK_INPUT_PROCESSOR_WHEEL_KEYS_ENABLED
 	help
-	  Input processor that converts REL_WHEEL / REL_HWHEEL input events
-	  into behavior taps (press + release). Used on the CLine38 right
-	  half to drive volume and brightness keys from the trackball on
-	  the Number layer.
+	  Input processor that converts REL_X / REL_Y trackball motion
+	  into behavior taps (press + release) along three axes:
+	  vertical rolls drive volume keys, down-right diagonal rolls
+	  drive brightness keys, and down-left diagonal rolls drive
+	  zoom keys. Used on the CLine38 right half on the Number layer.
