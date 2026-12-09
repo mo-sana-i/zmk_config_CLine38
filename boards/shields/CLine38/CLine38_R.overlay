@@ -85,16 +85,16 @@
             <&zip_scroll_scaler 1 8>;                           //スクロール量を1/8倍
     };
 
-    // Number レイヤー (2) 専用: ボールの転がしを音量/輝度キーに変換する。
-    // 既存 scroller と同じ変換・マッパー・スケーラーを通し、最後に
-    // wheel_keys プロセッサがホイールイベントをキータップへ変換する。
+    // Number レイヤー (2) 専用: ボールの転がしを音量/輝度/ズームの
+    // キータップに変換する。3軸判定はホイール空間では表現できないため、
+    // マッパーは使わず、生の X/Y 動作を wheel_keys プロセッサが直接
+    // 受けて3軸へ射影する。先頭の Y 反転は v1 と同じ (反転後の
+    // REL_Y 正 = 音量アップ)。X の符号はプロセッサ側で反転する
+    // (v1 で輝度アップだった物理方向を保つため)。
     wheel_keys_scroller {
         layers = <2>;
         input-processors =
             <&zip_xy_transform INPUT_TRANSFORM_Y_INVERT>,
-            <&zip_xy_to_scroll_mapper>,
-            <&zip_scroll_transform INPUT_TRANSFORM_X_INVERT>,
-            <&zip_scroll_scaler 1 8>,
             <&wheel_keys>;
     };
 };
@@ -139,8 +139,10 @@
         #input-processor-cells = <0>;
     };
 
-    // ホイールイベントをキータップに変換するカスタムプロセッサ。
-    // キーコードは LisM のエンコーダー設定 (enc_vol / enc_bri) と同一。
+    // ボールの転がしをキータップに変換するカスタムプロセッサ。
+    // 縦軸 = 音量、右下軸 = 輝度、左下軸 = ズーム。
+    // 音量/輝度のキーコードは LisM のエンコーダー設定 (enc_vol /
+    // enc_bri) と同一。ズームは Ctrl+プラス / Ctrl+マイナス。
     wheel_keys: wheel_keys {
         compatible = "zmk,input-processor-wheel-keys";
         #input-processor-cells = <0>;
@@ -148,5 +150,7 @@
         wheel-down-binding = <&kp C_VOL_DN>;
         hwheel-up-binding = <&kp C_BRI_UP>;
         hwheel-down-binding = <&kp C_BRI_DN>;
+        zoom-in-binding = <&kp LC(PLUS)>;
+        zoom-out-binding = <&kp LC(MINUS)>;
     };
 };
