@@ -2,10 +2,14 @@
 # SPDX-License-Identifier: MIT
 
 description: |
-  Input processor that converts wheel events into behavior taps.
-  Each unit of a REL_WHEEL / REL_HWHEEL event value invokes one tap
-  (press + release) of the binding selected by the event code and the
-  sign of the value, and the wheel event itself is consumed.
+  Input processor that converts trackball rolls into behavior taps.
+  It consumes REL_X / REL_Y motion events, accumulates them over a
+  gesture, and projects the accumulated roll onto three axes:
+  vertical (volume), down-right diagonal (brightness) and down-left
+  diagonal (zoom). Only the dominant axis emits taps: each 32 counts
+  of projection invokes one tap (press + release) of the binding for
+  that axis and direction, and the motion events themselves are
+  consumed.
 
 compatible: "zmk,input-processor-wheel-keys"
 
@@ -16,19 +20,29 @@ properties:
     type: phandle-array
     required: true
     specifier-space: binding
-    description: Binding tapped for positive REL_WHEEL values (scroll up)
+    description: Binding tapped for the volume axis, positive (up roll) direction
   wheel-down-binding:
     type: phandle-array
     required: true
     specifier-space: binding
-    description: Binding tapped for negative REL_WHEEL values (scroll down)
+    description: Binding tapped for the volume axis, negative (down roll) direction
   hwheel-up-binding:
     type: phandle-array
     required: true
     specifier-space: binding
-    description: Binding tapped for positive REL_HWHEEL values
+    description: Binding tapped for the brightness axis, positive (down-right roll) direction
   hwheel-down-binding:
     type: phandle-array
     required: true
     specifier-space: binding
-    description: Binding tapped for negative REL_HWHEEL values
+    description: Binding tapped for the brightness axis, negative (up-left roll) direction
+  zoom-in-binding:
+    type: phandle-array
+    required: true
+    specifier-space: binding
+    description: Binding tapped for the zoom axis, positive (down-left roll, zoom in) direction
+  zoom-out-binding:
+    type: phandle-array
+    required: true
+    specifier-space: binding
+    description: Binding tapped for the zoom axis, negative (up-right roll, zoom out) direction
