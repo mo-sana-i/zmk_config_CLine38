@@ -94,10 +94,14 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
  * drift or cross-axis jitter can never fire them.
  *
  * Rate: one tap per 32 sensor counts of projection on the winning
- * axis, on every axis (v1 fired per 16 net counts: 1/8 scroll scaler
- * with a threshold of 2 post-scaler units; the user asked for half
- * that rate). The remainder carries over within a gesture, so the
- * total number of taps stays proportional to the total roll amount.
+ * axis for volume and brightness, and per 48 counts for zoom (one
+ * browser zoom notch is a bigger change than one volume or
+ * brightness step, so zoom steps more coarsely; each axis's
+ * threshold is a separate constant below). v1 fired per 16 net
+ * counts: 1/8 scroll scaler with a threshold of 2 post-scaler
+ * units; the user asked for half that rate. The remainder carries
+ * over within a gesture, so the total number of taps stays
+ * proportional to the total roll amount.
  *
  * Why the taps are deferred to a work item:
  *
@@ -133,9 +137,20 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #define WHEEL_KEYS_SQRT3_2_FP 887
 #define WHEEL_KEYS_HALF_FP 512
 
-/* Sensor counts of projection on the dominant axis per key tap. */
-#define WHEEL_KEYS_TAP_THRESHOLD_COUNTS 32
-#define WHEEL_KEYS_TAP_THRESHOLD_FP (WHEEL_KEYS_TAP_THRESHOLD_COUNTS * WHEEL_KEYS_ACC_SCALE)
+/* Sensor counts of projection on the winning axis per key tap,
+ * per axis: volume and brightness step at 32 counts per tap, zoom
+ * at 48 (one browser zoom notch is a bigger change than one volume
+ * or brightness step). Each constant is a one-line tune for that
+ * axis's rate. */
+#define WHEEL_KEYS_TAP_THRESHOLD_VOLUME_COUNTS 32
+#define WHEEL_KEYS_TAP_THRESHOLD_BRIGHTNESS_COUNTS 32
+#define WHEEL_KEYS_TAP_THRESHOLD_ZOOM_COUNTS 48
+#define WHEEL_KEYS_TAP_THRESHOLD_VOLUME_FP                                                 \
+    (WHEEL_KEYS_TAP_THRESHOLD_VOLUME_COUNTS * WHEEL_KEYS_ACC_SCALE)
+#define WHEEL_KEYS_TAP_THRESHOLD_BRIGHTNESS_FP                                             \
+    (WHEEL_KEYS_TAP_THRESHOLD_BRIGHTNESS_COUNTS * WHEEL_KEYS_ACC_SCALE)
+#define WHEEL_KEYS_TAP_THRESHOLD_ZOOM_FP                                                   \
+    (WHEEL_KEYS_TAP_THRESHOLD_ZOOM_COUNTS * WHEEL_KEYS_ACC_SCALE)
 
 /* Dominance margin for the "neither" judgment: the winning axis's
  * |projection| must be at least NUM/DEN (6/5 = 1.2x) times the
@@ -274,6 +289,22 @@ static bool ip_wheel_keys_queue_taps(uint8_t *pending, int32_t count) {
 
 static int32_t ip_wheel_keys_abs32(int32_t v) { return (v >= 0) ? v : -v; }
 
+/* Tap threshold (fixed-point counts of projection per tap) for an
+ * axis. The dominance judgment compares raw projection magnitudes
+ * and does not involve these; they only set how much roll on the
+ * winning axis makes one tap, and how the remainder carries. */
+static int32_t ip_wheel_keys_threshold_fp(enum wheel_keys_axis axis) {
+    switch (axis) {
+    case WHEEL_KEYS_AXIS_BRIGHTNESS:
+        return WHEEL_KEYS_TAP_THRESHOLD_BRIGHTNESS_FP;
+    case WHEEL_KEYS_AXIS_ZOOM:
+        return WHEEL_KEYS_TAP_THRESHOLD_ZOOM_FP;
+    case WHEEL_KEYS_AXIS_VOLUME:
+    default:
+        return WHEEL_KEYS_TAP_THRESHOLD_VOLUME_FP;
+    }
+}
+
 static int ip_wheel_keys_handle_event(const struct device *dev, struct input_event *event,
                                       uint32_t param1, uint32_t param2,
                                       struct zmk_input_processor_state *state) {
@@ -366,12 +397,14 @@ static int ip_wheel_keys_handle_event(const struct device *dev, struct input_eve
     bool dominant = (int64_t)mag * WHEEL_KEYS_DOMINANCE_MARGIN_DEN >=
                     (int64_t)runner_up * WHEEL_KEYS_DOMINANCE_MARGIN_NUM;
 
-    if (mag >= WHEEL_KEYS_TAP_THRESHOLD_FP && dominant) {
+    int32_t threshold_fp = ip_wheel_keys_threshold_fp(axis);
+
+    if (mag >= threshold_fp && dominant) {
         /* Signed step count: C division truncates toward zero, so
          * |steps| = floor(|proj| / threshold) and the sign follows
          * the projection. */
-        int32_t steps = proj / WHEEL_KEYS_TAP_THRESHOLD_FP;
-        int32_t residual = proj - (steps * WHEEL_KEYS_TAP_THRESHOLD_FP);
+        int32_t steps = proj / threshold_fp;
+        int32_t residual = proj - (steps * threshold_fp);
 
         /* Rebuild the accumulators from the winning axis's residual
          * alone, along that axis's unit vector: the emitted whole
