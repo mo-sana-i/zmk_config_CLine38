@@ -150,7 +150,7 @@
         wheel-down-binding = <&kp C_VOL_DN>;
         hwheel-up-binding = <&kp C_BRI_UP>;
         hwheel-down-binding = <&kp C_BRI_DN>;
-        zoom-in-binding = <&kp LC(PLUS)>;
+        zoom-in-binding = <&kp LC(KP_PLUS)>;
         zoom-out-binding = <&kp LC(MINUS)>;
     };
 };
