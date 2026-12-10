@@ -22,7 +22,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/events/position_state_changed.h>
 
 /*
- * What this processor does (v2):
+ * What this processor does (v3):
  *
  * It sits in a layer-gated override chain of the trackball listener
  * (Number layer) and converts ball rolls into key taps along three
@@ -34,9 +34,9 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
  *
  * v1 consumed REL_WHEEL / REL_HWHEEL events produced by an upstream
  * xy-to-scroll mapper, which can only express two orthogonal axes.
- * Three axes at 60 degrees to each other cannot be represented in
- * wheel space, so v2 consumes the raw REL_X / REL_Y motion directly
- * and projects the accumulated roll onto the three axes itself.
+ * Three axes cannot be represented in wheel space, so since v2 this
+ * processor consumes the raw REL_X / REL_Y motion directly and
+ * projects the accumulated roll onto the three axes itself.
  *
  * Coordinate frame and sign derivation:
  *
@@ -58,16 +58,40 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
  *   needs its own X-invert for the cursor to track the ball. So the
  *   REL_X value is negated here: dx = -value.
  *
- * Axes (unit vectors in the frame above):
+ * Axes: the six roll directions are an even split of the circle,
+ * 60 degrees apart, measured clockwise from straight up (a direction
+ * at angle t in this notation is the unit vector (sin t, cos t) in
+ * the frame above):
  *
- *   - volume:     (0, +1)            proj = acc_y
- *   - brightness: (+1, -1) / sqrt(2) proj = (acc_x - acc_y) / sqrt(2)
- *   - zoom:       (-1, -1) / sqrt(2) proj = (-acc_x - acc_y) / sqrt(2)
+ *   -    0 deg up         / 180 deg down     -> volume up / down
+ *   -  120 deg down-right / 300 deg up-left  -> brightness up / down
+ *   -  240 deg down-left  /  60 deg up-right -> zoom in / out
  *
- * Only the axis with the largest absolute projection emits taps; the
- * components along the other two axes are discarded on emission (the
- * accumulators are rebuilt from the winning axis's residual alone),
- * exactly as v1 discarded the losing wheel axis.
+ * (v2 used the 45-degree X/Y diagonals as the axis lines instead,
+ * which put the two sideways directions at uneven distances from
+ * their neighbours.) Unit vectors and projections:
+ *
+ *   - volume:     (0, +1)              proj = acc_y
+ *   - brightness: (+sqrt(3)/2, -1/2)   proj = sqrt(3)/2 * acc_x - 1/2 * acc_y
+ *   - zoom:       (-sqrt(3)/2, -1/2)   proj = -sqrt(3)/2 * acc_x - 1/2 * acc_y
+ *
+ * Judgment: only the axis with the largest absolute projection may
+ * emit taps, and only when it clearly wins -- its magnitude must
+ * reach the tap threshold AND be at least
+ * WHEEL_KEYS_DOMINANCE_MARGIN_NUM / WHEEL_KEYS_DOMINANCE_MARGIN_DEN
+ * (1.2x) times the runner-up axis's magnitude. Otherwise the roll
+ * is judged "neither": nothing fires and nothing is discarded,
+ * accumulation simply continues within the gesture, so a roll whose
+ * direction becomes clearer can still fire; a roll that stays
+ * ambiguous fires nothing (a pure sideways roll, for example, sits
+ * exactly on the brightness/zoom boundary). Leftovers die with the
+ * gesture, as before.
+ *
+ * On emission, the accumulators are rebuilt from the winning axis's
+ * residual alone: the emitted whole steps are consumed, the sub-step
+ * remainder carries over along the same axis, and whatever had
+ * accumulated along the other two axes is discarded, so diagonal
+ * drift or cross-axis jitter can never fire them.
  *
  * Rate: one tap per 32 sensor counts of projection on the winning
  * axis, on every axis (v1 fired per 16 net counts: 1/8 scroll scaler
@@ -99,17 +123,27 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
  */
 
 /* Accumulators are fixed point: sensor counts scaled by this factor,
- * so diagonal residuals (which involve 1/sqrt(2)) can be carried
- * without floating point. */
+ * so diagonal residuals (which involve sqrt(3)/2 and 1/2 components)
+ * can be carried without floating point. */
 #define WHEEL_KEYS_ACC_SCALE 1024
 
-/* 1/sqrt(2) in fixed point with the accumulator scale:
- * 1024 / sqrt(2) = 724.077..., approximated as 724. */
-#define WHEEL_KEYS_INV_SQRT2_FP 724
+/* Axis unit-vector components in fixed point with the accumulator
+ * scale: 1024 * sqrt(3)/2 = 886.8..., approximated as 887; the 1/2
+ * component is exactly 512. */
+#define WHEEL_KEYS_SQRT3_2_FP 887
+#define WHEEL_KEYS_HALF_FP 512
 
 /* Sensor counts of projection on the dominant axis per key tap. */
 #define WHEEL_KEYS_TAP_THRESHOLD_COUNTS 32
 #define WHEEL_KEYS_TAP_THRESHOLD_FP (WHEEL_KEYS_TAP_THRESHOLD_COUNTS * WHEEL_KEYS_ACC_SCALE)
+
+/* Dominance margin for the "neither" judgment: the winning axis's
+ * |projection| must be at least NUM/DEN (6/5 = 1.2x) times the
+ * runner-up axis's, otherwise nothing fires and nothing is
+ * discarded. This pair of numbers is the one-line tune for how
+ * decisive a roll must be before it counts as any direction. */
+#define WHEEL_KEYS_DOMINANCE_MARGIN_NUM 6
+#define WHEEL_KEYS_DOMINANCE_MARGIN_DEN 5
 
 /* If no motion event arrives for this long, the next event starts a
  * new gesture: the accumulators are reset so leftovers from a
@@ -289,36 +323,50 @@ static int ip_wheel_keys_handle_event(const struct device *dev, struct input_eve
     }
 
     /* Projections of the accumulated roll onto the three axes, in
-     * fixed-point counts. */
+     * fixed-point counts (unit vectors per the table at the top). */
     int32_t proj_vol = data->acc_y;
-    int32_t proj_bri = (int32_t)(((int64_t)data->acc_x - (int64_t)data->acc_y) *
-                                 WHEEL_KEYS_INV_SQRT2_FP / WHEEL_KEYS_ACC_SCALE);
-    int32_t proj_zoom = (int32_t)((-(int64_t)data->acc_x - (int64_t)data->acc_y) *
-                                  WHEEL_KEYS_INV_SQRT2_FP / WHEEL_KEYS_ACC_SCALE);
+    int32_t proj_bri = (int32_t)(((int64_t)data->acc_x * WHEEL_KEYS_SQRT3_2_FP -
+                                  (int64_t)data->acc_y * WHEEL_KEYS_HALF_FP) /
+                                 WHEEL_KEYS_ACC_SCALE);
+    int32_t proj_zoom = (int32_t)((-(int64_t)data->acc_x * WHEEL_KEYS_SQRT3_2_FP -
+                                   (int64_t)data->acc_y * WHEEL_KEYS_HALF_FP) /
+                                  WHEEL_KEYS_ACC_SCALE);
 
     int32_t mag_vol = ip_wheel_keys_abs32(proj_vol);
     int32_t mag_bri = ip_wheel_keys_abs32(proj_bri);
     int32_t mag_zoom = ip_wheel_keys_abs32(proj_zoom);
 
     /* Dominant-axis decision, evaluated on the accumulated gesture
-     * totals rather than per event: only the axis with the largest
-     * projected magnitude may emit taps. */
+     * totals rather than per event: find the axis with the largest
+     * projected magnitude (the winner) and the second largest (the
+     * runner-up, needed for the dominance margin below). */
     enum wheel_keys_axis axis = WHEEL_KEYS_AXIS_VOLUME;
     int32_t proj = proj_vol;
     int32_t mag = mag_vol;
+    int32_t runner_up = (mag_bri > mag_zoom) ? mag_bri : mag_zoom;
 
     if (mag_bri > mag) {
         axis = WHEEL_KEYS_AXIS_BRIGHTNESS;
         proj = proj_bri;
         mag = mag_bri;
+        runner_up = (mag_vol > mag_zoom) ? mag_vol : mag_zoom;
     }
     if (mag_zoom > mag) {
         axis = WHEEL_KEYS_AXIS_ZOOM;
         proj = proj_zoom;
         mag = mag_zoom;
+        runner_up = (mag_vol > mag_bri) ? mag_vol : mag_bri;
     }
 
-    if (mag >= WHEEL_KEYS_TAP_THRESHOLD_FP) {
+    /* "Neither" judgment: the winner must also dominate the
+     * runner-up by the margin (winner * DEN >= runner-up * NUM,
+     * i.e. winner >= 1.2x runner-up). If the margin is not met,
+     * nothing fires and the accumulators are left exactly as they
+     * are, so the gesture can still resolve on later events. */
+    bool dominant = (int64_t)mag * WHEEL_KEYS_DOMINANCE_MARGIN_DEN >=
+                    (int64_t)runner_up * WHEEL_KEYS_DOMINANCE_MARGIN_NUM;
+
+    if (mag >= WHEEL_KEYS_TAP_THRESHOLD_FP && dominant) {
         /* Signed step count: C division truncates toward zero, so
          * |steps| = floor(|proj| / threshold) and the sign follows
          * the projection. */
@@ -326,12 +374,15 @@ static int ip_wheel_keys_handle_event(const struct device *dev, struct input_eve
         int32_t residual = proj - (steps * WHEEL_KEYS_TAP_THRESHOLD_FP);
 
         /* Rebuild the accumulators from the winning axis's residual
-         * alone: the emitted whole steps are consumed, the sub-step
-         * remainder carries over along the same axis, and whatever
-         * had accumulated along the other two axes is discarded, so
-         * diagonal drift or cross-axis jitter can never fire them. */
-        int32_t res_diag = (int32_t)((int64_t)residual * WHEEL_KEYS_INV_SQRT2_FP /
-                                     WHEEL_KEYS_ACC_SCALE);
+         * alone, along that axis's unit vector: the emitted whole
+         * steps are consumed, the sub-step remainder carries over
+         * along the same axis, and whatever had accumulated along
+         * the other two axes is discarded, so diagonal drift or
+         * cross-axis jitter can never fire them. */
+        int32_t res_x = (int32_t)((int64_t)residual * WHEEL_KEYS_SQRT3_2_FP /
+                                  WHEEL_KEYS_ACC_SCALE);
+        int32_t res_y = (int32_t)((int64_t)residual * WHEEL_KEYS_HALF_FP /
+                                  WHEEL_KEYS_ACC_SCALE);
 
         switch (axis) {
         case WHEEL_KEYS_AXIS_VOLUME:
@@ -339,12 +390,14 @@ static int ip_wheel_keys_handle_event(const struct device *dev, struct input_eve
             data->acc_y = residual;
             break;
         case WHEEL_KEYS_AXIS_BRIGHTNESS:
-            data->acc_x = res_diag;
-            data->acc_y = -res_diag;
+            /* Unit vector (+sqrt(3)/2, -1/2). */
+            data->acc_x = res_x;
+            data->acc_y = -res_y;
             break;
         case WHEEL_KEYS_AXIS_ZOOM:
-            data->acc_x = -res_diag;
-            data->acc_y = -res_diag;
+            /* Unit vector (-sqrt(3)/2, -1/2). */
+            data->acc_x = -res_x;
+            data->acc_y = -res_y;
             break;
         }
 
